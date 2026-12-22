@@ -670,9 +670,4 @@ public static class ApiService
 public class LoginResponse
 {
     public string? Token { get; set; }
-<<<<<<< HEAD
 }
-=======
-}
-
->>>>>>> 7cba722 (fixup! v1.6.0 build 3: correcao de crash ao retornar ao app)
