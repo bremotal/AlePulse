@@ -12,24 +12,36 @@ public partial class ProfilePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        CrashReportService.AddBreadcrumb("ProfilePage aberta");
         await LoadProfile();
     }
 
     private async Task LoadProfile()
     {
-        var profile = await ApiService.GetMyProfileAsync();
-        if (profile != null)
+        try
         {
-            NameLabel.Text = profile.Name;
-            EmailLabel.Text = profile.Email;
+            var profile = await ApiService.GetMyProfileAsync();
+            if (profile != null)
+            {
+                NameLabel.Text = profile.Name;
+                EmailLabel.Text = profile.Email;
 
-            WeightLabel.Text = profile.Weight.HasValue ? profile.Weight.Value.ToString("F1") : "---";
-            HeightLabel.Text = profile.Height.HasValue ? profile.Height.Value.ToString("F0") : "---";
-            GoalLabel.Text = !string.IsNullOrEmpty(profile.TrainingGoal) ? profile.TrainingGoal : "---";
+                WeightLabel.Text = profile.Weight.HasValue ? profile.Weight.Value.ToString("F1") : "---";
+                HeightLabel.Text = profile.Height.HasValue ? profile.Height.Value.ToString("F0") : "---";
+                GoalLabel.Text = !string.IsNullOrEmpty(profile.TrainingGoal) ? profile.TrainingGoal : "---";
+            }
+            else
+            {
+                await DisplayAlertAsync("Sem conexão", "Não foi possível carregar o perfil. Verifique sua internet e volte a esta tela.", "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashReportService.AddBreadcrumb($"Erro ao carregar perfil: {ex.Message}");
         }
     }
 
-    private async void OnEditProfileClicked(object? sender, EventArgs e)
+    private async void OnEditProfileClicked(object sender, EventArgs e)
     {
         string newName = await DisplayPromptAsync("Editar Nome", "Digite seu nome:", "OK", "Cancelar", initialValue: NameLabel.Text);
         if (string.IsNullOrWhiteSpace(newName)) return;
@@ -57,7 +69,7 @@ public partial class ProfilePage : ContentPage
         }
     }
 
-    private async void OnChangePasswordClicked(object? sender, EventArgs e)
+    private async void OnChangePasswordClicked(object sender, EventArgs e)
     {
         string currentPass = await DisplayPromptAsync("Senha Atual", "Digite sua senha atual:", "OK", "Cancelar");
         if (string.IsNullOrWhiteSpace(currentPass)) return;
@@ -76,19 +88,19 @@ public partial class ProfilePage : ContentPage
         }
     }
 
-    private async void OnLogoutClicked(object? sender, EventArgs e)
+    private async void OnLogoutClicked(object sender, EventArgs e)
     {
         await ApiService.LogoutAsync();
-        Application.Current!.Windows[0].Page = new LoginPage();
+        Application.Current!.MainPage = new LoginPage();
     }
 
-    private void OnBackClicked(object? sender, EventArgs e)
+    private void OnBackClicked(object sender, EventArgs e)
     {
-        Application.Current!.Windows[0].Page = new ProgramsPage();
+        Application.Current!.MainPage = new ProgramsPage();
     }
 
-    private void OnReportClicked(object? sender, EventArgs e)
+    private void OnReportClicked(object sender, EventArgs e)
     {
-        Application.Current!.Windows[0].Page = new ReportProblemPage(fromProfile: true);
+        Application.Current!.MainPage = new ReportProblemPage(fromProfile: true);
     }
 }

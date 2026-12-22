@@ -27,12 +27,13 @@ public class UsersController : ControllerBase
         return claim != null ? Guid.Parse(claim.Value) : Guid.Empty;
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(Guid id)
     {
         var user = await _userRepository.GetByIdAsync(id);
         if (user == null) return NotFound();
-        return Ok(user);
+        return Ok(new { user.Id, user.Name, user.Email });
     }
 
     [HttpPost("register")]
@@ -52,7 +53,7 @@ public class UsersController : ControllerBase
         await _userRepository.AddAsync(user);
         await _userRepository.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetById), new { id = user.Id }, user);
+        return CreatedAtAction(nameof(GetById), new { id = user.Id }, new { user.Id, user.Name, user.Email });
     }
 
     [HttpPost("login")]

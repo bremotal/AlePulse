@@ -35,23 +35,29 @@ public partial class ExerciseExecutionPage : ContentPage
         var exercise = _allExercises[_currentIndex];
         ExercisePicker.SelectedIndex = _currentIndex;
 
+        var name = exercise.Exercise?.Name ?? "-";
+        ExerciseNameLabel.Text = name;
+        ExerciseNameLabel.FontSize = name.Length <= 20 ? 26 : name.Length <= 34 ? 20 : 15;
+
         WeightEntry.Text = exercise.Weight.ToString();
         RepsEntry.Text = exercise.Repetitions.ToString();
 
         if (exercise.Exercise?.Medias != null && exercise.Exercise.Medias.Count > 0)
         {
             _currentGifUrl = exercise.Exercise.Medias[0].Url;
+            ExercisePreviewImage.Source = ImageSource.FromUri(new Uri(ApiService.GetAbsoluteUrl(_currentGifUrl)));
         }
         else
         {
             _currentGifUrl = null;
+            ExercisePreviewImage.Source = "photo_icon.png";
         }
 
         _editingSetId = null;
         SaveBtn.Text = "REGISTRAR SÉRIE";
 
         SyncSessionIndex();
-        _ = LoadHistory();
+        LoadHistory();
 
         if (_isSingleExercise)
         {
@@ -169,7 +175,7 @@ public partial class ExerciseExecutionPage : ContentPage
         }
     }
 
-    private void OnExerciseChanged(object? sender, EventArgs e)
+    private void OnExerciseChanged(object sender, EventArgs e)
     {
         if (ExercisePicker.SelectedIndex >= 0 && ExercisePicker.SelectedIndex != _currentIndex)
         {
@@ -177,10 +183,10 @@ public partial class ExerciseExecutionPage : ContentPage
         }
     }
 
-    private void OnPrevClicked(object? sender, EventArgs e) => ChangeExercise(_currentIndex - 1);
-    private void OnNextClicked(object? sender, EventArgs e) => ChangeExercise(_currentIndex + 1);
+    private void OnPrevClicked(object sender, EventArgs e) => ChangeExercise(_currentIndex - 1);
+    private void OnNextClicked(object sender, EventArgs e) => ChangeExercise(_currentIndex + 1);
 
-    private async void OnSaveSetClicked(object? sender, EventArgs e)
+    private async void OnSaveSetClicked(object sender, EventArgs e)
     {
         SaveBtn.IsEnabled = false;
 
@@ -246,16 +252,16 @@ public partial class ExerciseExecutionPage : ContentPage
         }
     }
 
-    private void OnExitClicked(object? sender, EventArgs e)
+    private void OnExitClicked(object sender, EventArgs e)
     {
-        Application.Current!.Windows[0].Page = new WorkoutDetailPage(_workoutId);
+        Application.Current!.MainPage = new WorkoutDetailPage(_workoutId);
     }
 
-    private void OnNextOrFinishClicked(object? sender, EventArgs e)
+    private void OnNextOrFinishClicked(object sender, EventArgs e)
     {
         if (_isSingleExercise)
         {
-            Application.Current!.Windows[0].Page = new WorkoutDetailPage(_workoutId);
+            Application.Current!.MainPage = new WorkoutDetailPage(_workoutId);
             return;
         }
 
@@ -270,7 +276,7 @@ public partial class ExerciseExecutionPage : ContentPage
             }
 
             CrashReportService.AddBreadcrumb($"Treino finalizado. Duração: {duration:hh\\:mm\\:ss}");
-            Application.Current!.Windows[0].Page = new WorkoutSummaryPage(duration, _allExercises, _workoutId);
+            Application.Current!.MainPage = new WorkoutSummaryPage(duration, _allExercises, _workoutId);
         }
         else
         {
@@ -278,7 +284,7 @@ public partial class ExerciseExecutionPage : ContentPage
         }
     }
 
-    private void OnEditSetClicked(object? sender, EventArgs e)
+    private void OnEditSetClicked(object sender, EventArgs e)
     {
         if (sender is Button button && button.BindingContext is ExerciseSetDto set)
         {
@@ -290,7 +296,7 @@ public partial class ExerciseExecutionPage : ContentPage
         }
     }
 
-    private async void OnDeleteSetClicked(object? sender, EventArgs e)
+    private async void OnDeleteSetClicked(object sender, EventArgs e)
     {
         if (sender is Button button && button.BindingContext is ExerciseSetDto set)
         {
@@ -325,22 +331,22 @@ public partial class ExerciseExecutionPage : ContentPage
         TimerLabel.Text = time.ToString(@"mm\:ss");
     }
 
-    private void OnMinus15Clicked(object? sender, EventArgs e)
+    private void OnMinus15Clicked(object sender, EventArgs e)
     {
         RestTimerService.AddSeconds(-15);
     }
 
-    private void OnPlus15Clicked(object? sender, EventArgs e)
+    private void OnPlus15Clicked(object sender, EventArgs e)
     {
         RestTimerService.AddSeconds(15);
     }
 
-    private void OnSkipRestClicked(object? sender, EventArgs e)
+    private void OnSkipRestClicked(object sender, EventArgs e)
     {
         RestTimerService.Skip();
     }
 
-    private async void OnViewImageClicked(object? sender, EventArgs e)
+    private void OnViewImageClicked(object sender, EventArgs e)
     {
         if (!string.IsNullOrEmpty(_currentGifUrl))
         {
@@ -349,11 +355,11 @@ public partial class ExerciseExecutionPage : ContentPage
         }
         else
         {
-            await DisplayAlertAsync("Sem Imagem", "Nenhuma imagem cadastrada para este exercício.", "OK");
+            DisplayAlertAsync("Sem Imagem", "Nenhuma imagem cadastrada para este exercício.", "OK");
         }
     }
 
-    private void OnClosePopupClicked(object? sender, EventArgs e)
+    private void OnClosePopupClicked(object sender, EventArgs e)
     {
         GifPopupOverlay.IsVisible = false;
     }
