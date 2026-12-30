@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Services;
+﻿using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
 
@@ -16,6 +16,7 @@ public partial class LoginPage : ContentPage
         bool isLogged = await ApiService.IsUserLoggedInAsync();
         if (isLogged)
         {
+            StartMigrationInBackground();
             Application.Current!.Windows[0].Page = new ProgramsPage();
         }
     }
@@ -34,6 +35,7 @@ public partial class LoginPage : ContentPage
             if (!string.IsNullOrEmpty(token))
             {
                 ApiService.SetToken(token);
+                StartMigrationInBackground();
 
                 Application.Current!.Windows[0].Page = new ProgramsPage();
             }
@@ -60,4 +62,23 @@ public partial class LoginPage : ContentPage
     {
         Application.Current!.Windows[0].Page = new RegisterPage();
     }
+
+    private static void StartMigrationInBackground()
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await DataMigrator.RunIfNeededAsync();
+                CrashReportService.AddBreadcrumb(result.Success
+                    ? $"Migração concluída: {result.Message}"
+                    : $"Migração pendente: {result.Message}");
+            }
+            catch (Exception ex)
+            {
+                CrashReportService.AddBreadcrumb($"Migração falhou: {ex.Message}");
+            }
+        });
+    }
 }
+

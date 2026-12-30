@@ -4,7 +4,7 @@ using Microsoft.Maui.Storage;
 
 namespace AlePulse.Mobile;
 
-public partial class App : Application
+public partial class App : Microsoft.Maui.Controls.Application
 {
     private const string BackgroundFlagKey = "alepulse_bg_flag";
     private const string ClosedCleanlyKey = "alepulse_closed_cleanly";
@@ -54,7 +54,6 @@ public partial class App : Application
         {
             return;
         }
-
         long ticks = Preferences.Get(SleepTicksKey, 0L);
         string paused = "em momento desconhecido";
         if (ticks > 0)
@@ -66,7 +65,6 @@ public partial class App : Application
             }
             paused = seconds < 90 ? $"há {seconds:N0}s" : seconds < 3600 ? $"há {seconds / 60:N0}min" : $"há {seconds / 3600:N1}h";
         }
-
         CrashReportService.AddBreadcrumb($"REINICIO DE PROCESSO: o sistema matou o app em segundo plano ({paused}), sem crash registrado");
     }
 
