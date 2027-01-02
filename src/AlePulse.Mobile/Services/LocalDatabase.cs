@@ -1101,14 +1101,42 @@ public static class LocalDatabase
         await _gate.WaitAsync();
         try
         {
-            var destino = Path.Combine(FileSystem.CacheDirectory, "alepulse-export.db");
+            var dbTemp = Path.Combine(FileSystem.CacheDirectory, "alepulse-export.db");
+            var zipTemp = Path.Combine(FileSystem.CacheDirectory, "alepulse-export.zip");
             await using (var db = new AlePulseDbContext(CreateOptions()))
             {
                 await db.Database.ExecuteSqlAsync($"PRAGMA wal_checkpoint(TRUNCATE)");
             }
-            File.Copy(DbPath, destino, true);
-            CrashReportService.AddBreadcrumb("Backup gerado para exportacao");
-            return destino;
+            File.Copy(DbPath, dbTemp, true);
+            if (File.Exists(zipTemp))
+            {
+                File.Delete(zipTemp);
+            }
+            using (var zip = System.IO.Compression.ZipFile.Open(zipTemp, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                var entradaDb = zip.CreateEntry("alepulse.db", System.IO.Compression.CompressionLevel.Optimal);
+                using (var fonteDb = File.OpenRead(dbTemp))
+                using (var fluxoDb = entradaDb.Open())
+                {
+                    fonteDb.CopyTo(fluxoDb);
+                }
+                var pastaMedia = Path.Combine(FileSystem.AppDataDirectory, "media");
+                if (Directory.Exists(pastaMedia))
+                {
+                    foreach (var f in Directory.GetFiles(pastaMedia))
+                    {
+                        var entradaMedia = zip.CreateEntry("media/" + Path.GetFileName(f), System.IO.Compression.CompressionLevel.Optimal);
+                        using (var fonteM = File.OpenRead(f))
+                        using (var fluxoM = entradaMedia.Open())
+                        {
+                            fonteM.CopyTo(fluxoM);
+                        }
+                    }
+                }
+            }
+            File.Delete(dbTemp);
+            CrashReportService.AddBreadcrumb("Backup zip gerado para exportacao");
+            return zipTemp;
         }
         catch (Exception ex)
         {
@@ -1122,6 +1150,94 @@ public static class LocalDatabase
     }
 
     public static async Task<bool> ImportDatabaseAsync(string arquivoOrigem)
+    {
+        if (!File.Exists(arquivoOrigem))
+        {
+            LastError = "Arquivo de backup nao encontrado.";
+            return false;
+        }
+        var eZip = false;
+        using (var cabecalho = File.OpenRead(arquivoOrigem))
+        {
+            var b1 = cabecalho.ReadByte();
+            var b2 = cabecalho.ReadByte();
+            if (b1 == 0x50 && b2 == 0x4B)
+            {
+                eZip = true;
+            }
+        }
+        if (!eZip)
+        {
+            return await ImportDatabaseCoreAsync(arquivoOrigem);
+        }
+        var pastaStaging = Path.Combine(FileSystem.CacheDirectory, "backup-media");
+        var dbExtraido = arquivoOrigem + ".restaurar";
+        try
+        {
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(arquivoOrigem))
+            {
+                var entradaDb = zip.Entries.FirstOrDefault(z => z.FullName == "alepulse.db");
+                if (entradaDb is null)
+                {
+                    LastError = "O arquivo .zip nao contem alepulse.db e nao e um backup valido do AlePulse.";
+                    return false;
+                }
+                using (var fluxoZip = entradaDb.Open())
+                using (var saidaZip = File.Create(dbExtraido))
+                {
+                    await fluxoZip.CopyToAsync(saidaZip);
+                }
+                if (Directory.Exists(pastaStaging))
+                {
+                    Directory.Delete(pastaStaging, true);
+                }
+                Directory.CreateDirectory(pastaStaging);
+                foreach (var m in zip.Entries.Where(z => z.FullName.StartsWith("media/") && z.Length > 0))
+                {
+                    var nomeSeguro = Path.GetFileName(m.FullName);
+                    if (string.IsNullOrEmpty(nomeSeguro))
+                    {
+                        continue;
+                    }
+                    using (var fluxoM = m.Open())
+                    using (var saidaM = File.Create(Path.Combine(pastaStaging, nomeSeguro)))
+                    {
+                        fluxoM.CopyTo(saidaM);
+                    }
+                }
+            }
+            var okRestaurar = await ImportDatabaseCoreAsync(dbExtraido);
+            File.Delete(dbExtraido);
+            if (!okRestaurar)
+            {
+                return false;
+            }
+            try
+            {
+                var pastaMedia = Path.Combine(FileSystem.AppDataDirectory, "media");
+                Directory.CreateDirectory(pastaMedia);
+                foreach (var f in Directory.GetFiles(pastaStaging))
+                {
+                    File.Copy(f, Path.Combine(pastaMedia, Path.GetFileName(f)), true);
+                }
+                Directory.Delete(pastaStaging, true);
+                CrashReportService.AddBreadcrumb("Backup zip restaurado com imagens");
+            }
+            catch (Exception exMedia)
+            {
+                CrashReportService.LogException("LocalDatabase.RestaurarImagens", exMedia);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            LastError = ex.Message;
+            CrashReportService.LogException("LocalDatabase.ImportDatabaseAsync", ex);
+            return false;
+        }
+    }
+
+    private static async Task<bool> ImportDatabaseCoreAsync(string arquivoOrigem)
     {
         await EnsureInitializedAsync();
         var alvo = DbPath;

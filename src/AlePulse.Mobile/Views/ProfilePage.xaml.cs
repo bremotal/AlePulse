@@ -100,7 +100,7 @@ public partial class ProfilePage : ContentPage
                 await DisplayAlertAsync("Erro", LocalDatabase.LastError ?? "Nao foi possivel gerar o backup.", "OK");
                 return;
             }
-            var nome = "alepulse-backup-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".db";
+            var nome = "alepulse-backup-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".zip";
             string? destino = null;
             string? falha = null;
             try
@@ -147,7 +147,7 @@ public partial class ProfilePage : ContentPage
         {
             var arquivo = await Microsoft.Maui.Storage.FilePicker.PickAsync(new Microsoft.Maui.Storage.PickOptions
             {
-                PickerTitle = "Escolha o arquivo de backup (.db)"
+                PickerTitle = "Escolha o arquivo de backup (.zip ou .db)"
             });
             if (arquivo is null) return;
             var entrada = Path.Combine(FileSystem.CacheDirectory, "backup-entrada.db");
