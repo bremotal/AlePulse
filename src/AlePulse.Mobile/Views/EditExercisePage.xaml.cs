@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
@@ -32,7 +32,7 @@ public partial class EditExercisePage : ContentPage
             return;
         }
 
-        var success = await ApiService.UpdateWorkoutExerciseAsync(_workoutId, _exercise.Id, sets, reps, weight, rest);
+        var success = await LocalDatabase.UpdateWorkoutExerciseAsync(_workoutId, _exercise.Id, sets, reps, weight, rest);
 
         if (success)
         {
@@ -42,7 +42,7 @@ public partial class EditExercisePage : ContentPage
         else
         {
 
-            await DisplayAlertAsync("Erro API", $"Não foi possível atualizar.\n{ApiService.LastError}", "OK");
+            await DisplayAlertAsync("Erro API", $"Não foi possível atualizar.\n{LocalDatabase.LastError}", "OK");
         }
     }
 

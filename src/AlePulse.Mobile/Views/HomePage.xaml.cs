@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
@@ -23,7 +23,7 @@ public partial class HomePage : ContentPage
 
         try
         {
-            var workouts = await ApiService.GetWorkoutsAsync();
+            var workouts = await LocalDatabase.GetWorkoutsAsync();
             WorkoutsList.ItemsSource = workouts;
         }
         catch (Exception)
@@ -44,7 +44,7 @@ public partial class HomePage : ContentPage
 
     private async void OnLogoutClicked(object sender, EventArgs e)
     {
-        await ApiService.LogoutAsync();
+        await LocalDatabase.LogoutAsync();
         Application.Current!.MainPage = new LoginPage();
     }
 
@@ -63,7 +63,7 @@ public partial class HomePage : ContentPage
             bool confirm = await DisplayAlertAsync("Excluir", $"Deseja excluir o treino {workout.Name}?", "Sim", "Não");
             if (confirm)
             {
-                await ApiService.DeleteWorkoutAsync(workout.Id);
+                await LocalDatabase.DeleteWorkoutAsync(workout.Id);
                 await LoadWorkouts();
             }
         }

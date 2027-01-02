@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
@@ -34,7 +34,7 @@ public partial class WorkoutSummaryPage : ContentPage
 
             if (exerciseId == Guid.Empty) continue;
 
-            var history = await ApiService.GetHistoryAsync(exerciseId);
+            var history = await LocalDatabase.GetHistoryAsync(exerciseId);
             var todaySets = history.Where(x => x.CompletedAt.Date == DateTime.Now.Date);
 
             foreach (var set in todaySets)

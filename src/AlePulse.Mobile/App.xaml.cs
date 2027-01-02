@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Services;
+﻿using AlePulse.Mobile.Services;
 using AlePulse.Mobile.Views;
 using Microsoft.Maui.Storage;
 
@@ -21,7 +21,7 @@ public partial class App : Microsoft.Maui.Controls.Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        return new Window(new LoginPage());
+        return new Window(new HomePage());
     }
 
     protected override void OnStart()

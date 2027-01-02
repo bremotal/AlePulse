@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
@@ -18,7 +18,7 @@ public partial class AddExercisePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _allExercises = await ApiService.GetExercisesAsync();
+        _allExercises = await LocalDatabase.GetExercisesAsync();
         ExerciseList.ItemsSource = _allExercises;
     }
 
@@ -39,7 +39,7 @@ public partial class AddExercisePage : ContentPage
 
         if (!string.IsNullOrWhiteSpace(NewExerciseEntry.Text))
         {
-            var newEx = await ApiService.CreateExerciseAsync(NewExerciseEntry.Text);
+            var newEx = await LocalDatabase.CreateExerciseAsync(NewExerciseEntry.Text);
             if (newEx != null) exerciseId = newEx.Id;
         }
         else if (_selectedExercise != null)
@@ -62,7 +62,7 @@ public partial class AddExercisePage : ContentPage
             return;
         }
 
-        bool success = await ApiService.AddExerciseToWorkoutAsync(_workoutId, exerciseId, sets, reps, weight, rest);
+        bool success = await LocalDatabase.AddExerciseToWorkoutAsync(_workoutId, exerciseId, sets, reps, weight, rest);
 
         if (success)
         {
@@ -71,7 +71,7 @@ public partial class AddExercisePage : ContentPage
         }
         else
         {
-            await DisplayAlertAsync("Erro", $"Não foi possível adicionar.\n{ApiService.LastError}", "OK");
+            await DisplayAlertAsync("Erro", $"Não foi possível adicionar.\n{LocalDatabase.LastError}", "OK");
         }
     }
 
@@ -91,17 +91,17 @@ public partial class AddExercisePage : ContentPage
         bool confirm = await DisplayAlertAsync("Excluir", $"Excluir '{_selectedExercise.Name}' permanentemente da biblioteca?", "Sim", "Não");
         if (!confirm) return;
 
-        bool success = await ApiService.DeleteExerciseAsync(_selectedExercise.Id);
+        bool success = await LocalDatabase.DeleteExerciseAsync(_selectedExercise.Id);
         if (success)
         {
             await DisplayAlertAsync("Sucesso", "Exercício excluído da biblioteca!", "OK");
-            _allExercises = await ApiService.GetExercisesAsync();
+            _allExercises = await LocalDatabase.GetExercisesAsync();
             ExerciseList.ItemsSource = _allExercises;
             _selectedExercise = null;
         }
         else
         {
-            await DisplayAlertAsync("Erro", $"Não foi possível excluir.\n{ApiService.LastError}", "OK");
+            await DisplayAlertAsync("Erro", $"Não foi possível excluir.\n{LocalDatabase.LastError}", "OK");
         }
     }
 }

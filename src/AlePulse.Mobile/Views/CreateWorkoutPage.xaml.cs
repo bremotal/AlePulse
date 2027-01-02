@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Services;
+﻿using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
 
@@ -17,7 +17,7 @@ public partial class CreateWorkoutPage : ContentPage
             return;
         }
 
-        var success = await ApiService.CreateWorkoutAsync(NameEntry.Text, DescriptionEntry.Text);
+        var success = await LocalDatabase.CreateWorkoutAsync(NameEntry.Text, DescriptionEntry.Text);
 
         if (success)
         {

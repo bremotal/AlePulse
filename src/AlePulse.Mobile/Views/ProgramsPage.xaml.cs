@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
@@ -24,7 +24,7 @@ public partial class ProgramsPage : ContentPage
     {
         try
         {
-            var programs = await ApiService.GetProgramsAsync();
+            var programs = await LocalDatabase.GetProgramsAsync();
             ProgramsList.ItemsSource = programs;
         }
         catch (Exception ex)
@@ -53,7 +53,7 @@ public partial class ProgramsPage : ContentPage
         if (string.IsNullOrWhiteSpace(name)) return;
         string desc = await DisplayPromptAsync("Descrição", "Descrição (opcional):", "OK", "Cancelar");
 
-        bool success = await ApiService.CreateProgramAsync(name, desc);
+        bool success = await LocalDatabase.CreateProgramAsync(name, desc);
         if (success) await LoadPrograms();
     }
 
@@ -65,7 +65,7 @@ public partial class ProgramsPage : ContentPage
             if (string.IsNullOrWhiteSpace(newName)) return;
             string newDesc = await DisplayPromptAsync("Descrição", "Descrição:", "OK", "Cancelar", initialValue: program.Description ?? "");
 
-            bool success = await ApiService.UpdateProgramAsync(program.Id, newName, newDesc);
+            bool success = await LocalDatabase.UpdateProgramAsync(program.Id, newName, newDesc);
             if (success) await LoadPrograms();
         }
     }
@@ -77,7 +77,7 @@ public partial class ProgramsPage : ContentPage
             bool confirm = await DisplayAlertAsync("Excluir", $"Excluir a ficha {program.Name}?", "Sim", "Não");
             if (confirm)
             {
-                bool success = await ApiService.DeleteProgramAsync(program.Id);
+                bool success = await LocalDatabase.DeleteProgramAsync(program.Id);
                 if (success) await LoadPrograms();
             }
         }
@@ -93,7 +93,7 @@ public partial class ProgramsPage : ContentPage
 
     private async void OnLogoutClicked(object? sender, EventArgs e)
     {
-        await ApiService.LogoutAsync();
+        await LocalDatabase.LogoutAsync();
         Application.Current!.Windows[0].Page = new LoginPage();
     }
 

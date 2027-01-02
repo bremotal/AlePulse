@@ -12,8 +12,8 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 		<ApplicationTitle>AlePulse</ApplicationTitle>
 		<ApplicationId>com.alepulse.app</ApplicationId>
-		<ApplicationDisplayVersion>1.6.0</ApplicationDisplayVersion>
-		<ApplicationVersion>3</ApplicationVersion>
+		<ApplicationDisplayVersion>2.0.0</ApplicationDisplayVersion>
+		<ApplicationVersion>4</ApplicationVersion>
 
 		<WindowsPackageType>None</WindowsPackageType>
 
@@ -61,4 +61,7 @@
 		<Folder Include="ViewModels\" />
 	</ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Maui" Version="16.0.0" />
+  </ItemGroup>
 </Project>

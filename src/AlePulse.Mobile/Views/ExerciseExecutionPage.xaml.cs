@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 using System.Globalization;
 
@@ -45,7 +45,7 @@ public partial class ExerciseExecutionPage : ContentPage
         if (exercise.Exercise?.Medias != null && exercise.Exercise.Medias.Count > 0)
         {
             _currentGifUrl = exercise.Exercise.Medias[0].Url;
-            ExercisePreviewImage.Source = ImageSource.FromUri(new Uri(ApiService.GetAbsoluteUrl(_currentGifUrl)));
+            ExercisePreviewImage.Source = LocalDatabase.GetMediaImageSource(_currentGifUrl);
         }
         else
         {
@@ -143,7 +143,7 @@ public partial class ExerciseExecutionPage : ContentPage
                 ? _allExercises[_currentIndex].ExerciseId
                 : (_allExercises[_currentIndex].Exercise?.Id ?? Guid.Empty);
 
-            var history = await ApiService.GetHistoryAsync(currentExerciseId);
+            var history = await LocalDatabase.GetHistoryAsync(currentExerciseId);
 
             var grouped = history
                 .GroupBy(e => e.CompletedAt.Date)
@@ -209,7 +209,7 @@ public partial class ExerciseExecutionPage : ContentPage
 
             if (_editingSetId.HasValue)
             {
-                success = await ApiService.UpdateSetAsync(_editingSetId.Value, setNum, weight, reps);
+                success = await LocalDatabase.UpdateSetAsync(_editingSetId.Value, setNum, weight, reps);
                 if (success)
                 {
                     await DisplayAlertAsync("Sucesso", "Série atualizada!", "OK");
@@ -218,8 +218,8 @@ public partial class ExerciseExecutionPage : ContentPage
                 }
                 else
                 {
-                    CrashReportService.AddBreadcrumb($"Falha ao atualizar série: {ApiService.LastError}");
-                    await DisplayAlertAsync("Erro API", $"Não foi possível atualizar.\n{ApiService.LastError}", "OK");
+                    CrashReportService.AddBreadcrumb($"Falha ao atualizar série: {LocalDatabase.LastError}");
+                    await DisplayAlertAsync("Erro API", $"Não foi possível atualizar.\n{LocalDatabase.LastError}", "OK");
                 }
             }
             else
@@ -227,15 +227,15 @@ public partial class ExerciseExecutionPage : ContentPage
                 int restTime = currentExercise.RestSeconds > 0 ? currentExercise.RestSeconds : 90;
                 StartRestTimer(restTime);
 
-                success = await ApiService.LogSetAsync(_workoutId, currentExerciseId, setNum, weight, reps);
+                success = await LocalDatabase.LogSetAsync(_workoutId, currentExerciseId, setNum, weight, reps);
                 if (success)
                 {
                     SetEntry.Text = (setNum + 1).ToString();
                 }
                 else
                 {
-                    CrashReportService.AddBreadcrumb($"Falha ao registrar série: {ApiService.LastError}");
-                    await DisplayAlertAsync("Erro API", $"Não foi possível registrar.\n{ApiService.LastError}", "OK");
+                    CrashReportService.AddBreadcrumb($"Falha ao registrar série: {LocalDatabase.LastError}");
+                    await DisplayAlertAsync("Erro API", $"Não foi possível registrar.\n{LocalDatabase.LastError}", "OK");
                 }
             }
 
@@ -305,7 +305,7 @@ public partial class ExerciseExecutionPage : ContentPage
             {
                 try
                 {
-                    bool success = await ApiService.DeleteSetAsync(set.Id);
+                    bool success = await LocalDatabase.DeleteSetAsync(set.Id);
                     if (success) await LoadHistory();
                 }
                 catch (Exception ex)
@@ -350,7 +350,7 @@ public partial class ExerciseExecutionPage : ContentPage
     {
         if (!string.IsNullOrEmpty(_currentGifUrl))
         {
-            PopupGif.Source = ImageSource.FromUri(new Uri(ApiService.GetAbsoluteUrl(_currentGifUrl)));
+            PopupGif.Source = LocalDatabase.GetMediaImageSource(_currentGifUrl);
             GifPopupOverlay.IsVisible = true;
         }
         else

@@ -1,4 +1,4 @@
-using AlePulse.Mobile.Models;
+﻿using AlePulse.Mobile.Models;
 using AlePulse.Mobile.Services;
 
 namespace AlePulse.Mobile.Views;
@@ -46,7 +46,7 @@ public partial class WorkoutDetailPage : ContentPage
         try
         {
             var workout =
-                await ApiService.GetWorkoutByIdAsync(_workoutId);
+                await LocalDatabase.GetWorkoutByIdAsync(_workoutId);
 
             if (workout == null)
             {
@@ -65,7 +65,7 @@ public partial class WorkoutDetailPage : ContentPage
                 workout.Description ?? string.Empty;
 
             var completedIds =
-                await ApiService.GetCompletedExercisesTodayAsync(
+                await LocalDatabase.GetCompletedExercisesTodayAsync(
                     _workoutId);
 
             if (workout.Exercises != null)
@@ -140,7 +140,7 @@ public partial class WorkoutDetailPage : ContentPage
         try
         {
             var workout =
-                await ApiService.GetWorkoutByIdAsync(
+                await LocalDatabase.GetWorkoutByIdAsync(
                     _workoutId);
 
             if (workout?.Exercises != null &&
@@ -238,7 +238,7 @@ public partial class WorkoutDetailPage : ContentPage
             if (confirm)
             {
                 bool success =
-                    await ApiService.DeleteWorkoutExerciseAsync(
+                    await LocalDatabase.DeleteWorkoutExerciseAsync(
                         _workoutId,
                         exercise.Id);
 
@@ -250,7 +250,7 @@ public partial class WorkoutDetailPage : ContentPage
                 {
                     await DisplayAlertAsync(
                         "Erro",
-                        $"Não foi possível excluir o exercício.\n\n{ApiService.LastError}",
+                        $"Não foi possível excluir o exercício.\n\n{LocalDatabase.LastError}",
                         "OK");
                 }
             }
@@ -308,7 +308,7 @@ public partial class WorkoutDetailPage : ContentPage
                     return;
 
                 bool success =
-                    await ApiService.UploadExerciseImageAsync(
+                    await LocalDatabase.UploadExerciseImageAsync(
                         exercise.Exercise!.Id,
                         file);
 
@@ -325,7 +325,7 @@ public partial class WorkoutDetailPage : ContentPage
                 {
                     await DisplayAlertAsync(
                         "Erro",
-                        $"Falha no upload.\n{ApiService.LastError}",
+                        $"Falha no upload.\n{LocalDatabase.LastError}",
                         "OK");
                 }
             }
@@ -498,7 +498,7 @@ public partial class WorkoutDetailPage : ContentPage
                 items;
 
             bool success =
-                await ApiService.ReorderExercisesAsync(
+                await LocalDatabase.ReorderExercisesAsync(
                     _workoutId,
                     items.Select(ex => ex.Id).ToList());
 
@@ -506,7 +506,7 @@ public partial class WorkoutDetailPage : ContentPage
             {
                 await DisplayAlertAsync(
                     "Erro",
-                    $"Não foi possível salvar a nova ordem.\n\n{ApiService.LastError}",
+                    $"Não foi possível salvar a nova ordem.\n\n{LocalDatabase.LastError}",
                     "OK");
 
                 await LoadWorkoutDetails();

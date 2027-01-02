@@ -1,4 +1,6 @@
-using AlePulse.Mobile.Services;
+﻿using AlePulse.Mobile.Services;
+using System.IO;
+using System.Threading;
 
 namespace AlePulse.Mobile.Views;
 
@@ -20,7 +22,7 @@ public partial class ProfilePage : ContentPage
     {
         try
         {
-            var profile = await ApiService.GetMyProfileAsync();
+            var profile = await LocalDatabase.GetMyProfileAsync();
             if (profile != null)
             {
                 NameLabel.Text = profile.Name;
@@ -57,7 +59,7 @@ public partial class ProfilePage : ContentPage
 
         string newGoal = await DisplayPromptAsync("Objetivo", "Qual seu objetivo? (ex: Hipertrofia)", "OK", "Cancelar", initialValue: GoalLabel.Text == "---" ? "" : GoalLabel.Text);
 
-        bool success = await ApiService.UpdateProfileAsync(newName, newEmail, newWeight, newHeight, newGoal);
+        bool success = await LocalDatabase.UpdateProfileAsync(newName, newEmail, newWeight, newHeight, newGoal);
         if (success)
         {
             await DisplayAlertAsync("Sucesso", "Dados atualizados!", "OK");
@@ -65,7 +67,7 @@ public partial class ProfilePage : ContentPage
         }
         else
         {
-            await DisplayAlertAsync("Erro", $"Não foi possível atualizar.\n{ApiService.LastError}", "OK");
+            await DisplayAlertAsync("Erro", $"Não foi possível atualizar.\n{LocalDatabase.LastError}", "OK");
         }
     }
 
@@ -77,20 +79,104 @@ public partial class ProfilePage : ContentPage
         string newPass = await DisplayPromptAsync("Nova Senha", "Digite sua nova senha:", "OK", "Cancelar");
         if (string.IsNullOrWhiteSpace(newPass)) return;
 
-        bool success = await ApiService.ChangePasswordAsync(currentPass, newPass);
+        bool success = await LocalDatabase.ChangePasswordAsync(currentPass, newPass);
         if (success)
         {
             await DisplayAlertAsync("Sucesso", "Senha alterada com sucesso!", "OK");
         }
         else
         {
-            await DisplayAlertAsync("Erro", $"Não foi possível alterar a senha.\n{ApiService.LastError}", "OK");
+            await DisplayAlertAsync("Erro", $"Não foi possível alterar a senha.\n{LocalDatabase.LastError}", "OK");
+        }
+    }
+
+    private async void OnExportBackupClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            var arquivoTemp = await LocalDatabase.ExportDatabaseAsync();
+            if (arquivoTemp is null)
+            {
+                await DisplayAlertAsync("Erro", LocalDatabase.LastError ?? "Nao foi possivel gerar o backup.", "OK");
+                return;
+            }
+            var nome = "alepulse-backup-" + DateTime.Now.ToString("yyyy-MM-dd-HHmm") + ".db";
+            string? destino = null;
+            string? falha = null;
+            try
+            {
+                using var fluxo = File.OpenRead(arquivoTemp);
+                var resultado = await CommunityToolkit.Maui.Storage.FileSaver.Default.SaveAsync(nome, fluxo, CancellationToken.None);
+                if (resultado.IsSuccessful)
+                {
+                    destino = resultado.FilePath;
+                }
+                else if (!resultado.IsCancelled)
+                {
+                    falha = resultado.Exception?.Message ?? "Falha ao salvar o backup.";
+                }
+            }
+            finally
+            {
+                File.Delete(arquivoTemp);
+            }
+            if (destino is not null)
+            {
+                await DisplayAlertAsync("Sucesso", "Backup salvo em: " + destino, "OK");
+            }
+            else if (falha is not null)
+            {
+                await DisplayAlertAsync("Erro", falha, "OK");
+            }
+            else
+            {
+                await DisplayAlertAsync("Aviso", "Backup cancelado.", "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Erro", ex.Message, "OK");
+        }
+    }
+
+    private async void OnImportBackupClicked(object sender, EventArgs e)
+    {
+        var confirmado = await DisplayAlertAsync("Restaurar backup", "O backup escolhido VAI SUBSTITUIR todos os dados atuais do app (rollback). No fim da restauracao o app sera fechado. Continuar?", "Restaurar", "Cancelar");
+        if (!confirmado) return;
+        try
+        {
+            var arquivo = await Microsoft.Maui.Storage.FilePicker.PickAsync(new Microsoft.Maui.Storage.PickOptions
+            {
+                PickerTitle = "Escolha o arquivo de backup (.db)"
+            });
+            if (arquivo is null) return;
+            var entrada = Path.Combine(FileSystem.CacheDirectory, "backup-entrada.db");
+            await using (var fluxo = await arquivo.OpenReadAsync())
+            await using (var saida = File.Create(entrada))
+            {
+                await fluxo.CopyToAsync(saida);
+            }
+            var ok = await LocalDatabase.ImportDatabaseAsync(entrada);
+            File.Delete(entrada);
+            if (ok)
+            {
+                await DisplayAlertAsync("Sucesso", "Backup restaurado com sucesso! O app vai fechar agora. Abra o AlePulse novamente para conferir os dados restaurados.", "OK");
+                Application.Current!.Quit();
+            }
+            else
+            {
+                await DisplayAlertAsync("Erro", LocalDatabase.LastError ?? "Nao foi possivel restaurar o backup.", "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Erro", ex.Message, "OK");
         }
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)
     {
-        await ApiService.LogoutAsync();
+        await LocalDatabase.LogoutAsync();
         Application.Current!.MainPage = new LoginPage();
     }
 
